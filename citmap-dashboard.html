@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CITMAP — Dashboard Admin</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0D1B2A; color: #fff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  header { background: #1B3A5C; padding: 16px 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #2196F333; }
+  header h1 { font-size: 20px; }
+  #btnRefresh { margin-left: auto; background: #2196F3; color: #fff; border: none; padding: 8px 18px; border-radius: 20px; cursor: pointer; font-size: 13px; }
+  #btnRefresh:hover { background: #1976D2; }
+  #ultimaAtt { font-size: 11px; color: #607080; margin-left: 10px; }
+  #btnLogout { background: #B71C1C; color: #fff; border: none; padding: 8px 14px; border-radius: 20px; cursor: pointer; font-size: 12px; margin-left: 8px; }
+
+  .container { padding: 20px; max-width: 1000px; margin: 0 auto; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .card { background: #1B3A5C; border-radius: 14px; padding: 16px; text-align: center; }
+  .card .num { font-size: 36px; font-weight: 800; }
+  .card .label { font-size: 11px; color: #90A4AE; margin-top: 4px; }
+  .card.verde .num   { color: #4CAF50; }
+  .card.azul .num    { color: #2196F3; }
+  .card.laranja .num { color: #FF9800; }
+  .card.ouro .num    { color: #FFD700; }
+  .card.rosa .num    { color: #E91E63; }
+  .card.cinza .num   { color: #90A4AE; }
+
+  .section-title { font-size: 14px; font-weight: 700; color: #90A4AE; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; margin-top: 6px; }
+
+  .niveis { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .nivel-card { background: #152232; border-radius: 12px; padding: 12px 18px; text-align: center; flex: 1; min-width: 100px; }
+  .nivel-card .emoji { font-size: 28px; }
+  .nivel-card .qtd { font-size: 22px; font-weight: 700; }
+  .nivel-card .nome { font-size: 11px; color: #607080; }
+
+  .tabela-wrap { background: #152232; border-radius: 14px; overflow: hidden; margin-bottom: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: #1B3A5C; padding: 10px 12px; text-align: left; color: #90A4AE; font-size: 11px; text-transform: uppercase; }
+  td { padding: 10px 12px; border-bottom: 1px solid #1B2A3A; color: #CFD8DC; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #1B2E40; }
+  .badge-premium { background: #E65100; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; }
+  .badge-gratis  { background: #263238; color: #90A4AE; padding: 2px 8px; border-radius: 10px; font-size: 10px; }
+
+  #loginBox { max-width: 340px; margin: 80px auto; background: #152232; border-radius: 18px; padding: 32px; text-align: center; }
+  #loginBox h2 { margin-bottom: 8px; }
+  #loginBox p { color: #607080; font-size: 13px; margin-bottom: 24px; }
+  #loginBox input { width: 100%; background: #1B3A5C; border: 1px solid #2196F333; color: #fff; padding: 12px 14px; border-radius: 10px; margin-bottom: 10px; font-size: 14px; outline: none; }
+  #btnLogin { width: 100%; background: #2196F3; color: #fff; border: none; padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  #btnLogin:hover { background: #1976D2; }
+  #erroLogin { color: #EF5350; font-size: 12px; margin-top: 8px; min-height: 18px; }
+
+  .loading { text-align: center; padding: 40px; color: #607080; font-size: 14px; }
+
+  @media (max-width: 500px) {
+    .cards { grid-template-columns: repeat(3, 1fr); }
+    table th:nth-child(3), table td:nth-child(3),
+    table th:nth-child(5), table td:nth-child(5) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginBox">
+  <div style="font-size:48px;margin-bottom:8px">🛡️</div>
+  <h2>CITMAP Admin</h2>
+  <p>Acesso restrito ao administrador</p>
+  <input type="email" id="inputEmail" placeholder="Email admin" autocomplete="email">
+  <div style="position:relative;margin-bottom:0">
+    <input type="password" id="inputSenha" placeholder="Senha" style="width:100%;background:#1B3A5C;border:1px solid rgba(33,150,243,0.2);color:#fff;padding:12px 44px 12px 14px;border-radius:10px;margin-bottom:10px;font-size:14px;outline:none;box-sizing:border-box">
+    <span onclick="toggleVerSenha()" style="position:absolute;right:12px;top:16px;cursor:pointer;font-size:16px;user-select:none">👁️</span>
+  </div>
+  <button id="btnLogin">Entrar</button>
+  <div id="erroLogin"></div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" style="display:none">
+  <header>
+    <span>🛡️</span>
+    <h1>CITMAP Dashboard</h1>
+    <span id="ultimaAtt"></span>
+    <button id="btnRefresh">🔄 Atualizar</button>
+    <button id="btnLogout">Sair</button>
+  </header>
+  <div class="container">
+    <div id="conteudo"><div class="loading">⏳ Carregando dados...</div></div>
+  </div>
+</div>
+
+<!-- Firebase compat (funciona com file://) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+  // ══ COLE SUAS CHAVES AQUI ══════════════════════════
+  const firebaseConfig = {
+    apiKey:            "AIzaSyAtaPQmOtQ-qhC1n6RKe421NCMk2GIXmeg",
+    authDomain:        "sitmap-d2a30.firebaseapp.com",
+    projectId:         "sitmap-d2a30",
+    storageBucket:     "sitmap-d2a30.firebasestorage.app",
+    messagingSenderId: "601885603545",
+    appId:             "1:601885603545:web:87b3ea382e168790f270c8"
+  };
+
+  // UID do admin (mesmo do AdminActivity.kt)
+  const ADMIN_UID = "g0eemC6gvfMcWxzxg3SX601qt682";
+  // ════════════════════════════════════════════════════
+
+  function toggleVerSenha() {
+    var campo = document.getElementById("inputSenha");
+    campo.type = campo.type === "password" ? "text" : "password";
+  }
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db   = firebase.firestore();
+
+  // ── Login ──────────────────────────────────────────
+  document.getElementById("btnLogin").onclick = function() {
+    const email = document.getElementById("inputEmail").value;
+    const senha = document.getElementById("inputSenha").value;
+    document.getElementById("erroLogin").textContent = "";
+    auth.signInWithEmailAndPassword(email, senha)
+      .catch(function() {
+        document.getElementById("erroLogin").textContent = "Email ou senha incorretos";
+      });
+  };
+
+  document.getElementById("btnLogout").onclick = function() {
+    auth.signOut();
+  };
+
+  // Permite login com Enter
+  document.getElementById("inputSenha").onkeydown = function(e) {
+    if (e.key === "Enter") document.getElementById("btnLogin").click();
+  };
+
+  // ── Estado de autenticação ─────────────────────────
+  auth.onAuthStateChanged(function(user) {
+    if (user && user.uid === ADMIN_UID) {
+      document.getElementById("loginBox").style.display  = "none";
+      document.getElementById("dashboard").style.display = "block";
+      carregarDados();
+    } else if (user) {
+      document.getElementById("erroLogin").textContent = "⛔ Acesso restrito ao administrador";
+      auth.signOut();
+    } else {
+      document.getElementById("loginBox").style.display  = "block";
+      document.getElementById("dashboard").style.display = "none";
+    }
+  });
+
+  document.getElementById("btnRefresh").onclick = carregarDados;
+
+  // ── Carregar dados ─────────────────────────────────
+  function carregarDados() {
+    document.getElementById("conteudo").innerHTML = '<div class="loading">⏳ Carregando...</div>';
+
+    db.collection("usuarios").get().then(function(snap) {
+      var usuarios = snap.docs.map(function(d) { return d.data(); });
+
+      var agora    = Date.now();
+      var umDia    = 86400000;
+      var seteDias = 7 * umDia;
+
+      var total       = usuarios.length;
+      var gratuitos   = usuarios.filter(function(u) { return u.plano === "gratuito"; }).length;
+      var premium     = usuarios.filter(function(u) { return u.plano === "premium"; }).length;
+      var ativosHoje  = usuarios.filter(function(u) { return (u.ultimo_acesso || 0) >= agora - umDia; }).length;
+      var ativos7d    = usuarios.filter(function(u) { return (u.ultimo_acesso || 0) >= agora - seteDias; }).length;
+      var contribuicoes = usuarios.reduce(function(s, u) { return s + (u.contribuicoes || 0); }, 0);
+
+      var explorador  = usuarios.filter(function(u) { return u.nivel === "explorador"; }).length;
+      var colaborador = usuarios.filter(function(u) { return u.nivel === "colaborador"; }).length;
+      var guardiao    = usuarios.filter(function(u) { return u.nivel === "guardiao"; }).length;
+      var protetor    = usuarios.filter(function(u) { return u.nivel === "protetor"; }).length;
+
+      var recentes = usuarios
+        .sort(function(a, b) { return (b.ultimo_acesso || 0) - (a.ultimo_acesso || 0); })
+        .slice(0, 100);
+
+      function fmt(ts) {
+        if (!ts) return "—";
+        return new Date(ts).toLocaleString("pt-BR", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"});
+      }
+
+      var linhasTabela = recentes.map(function(u) {
+        return '<tr>' +
+          '<td>' + (u.nivel_emoji || "👤") + " " + (u.nome || "—") + '</td>' +
+          '<td style="color:#607080">' + (u.email || "—") + '</td>' +
+          '<td>' + (u.plano === "premium"
+            ? '<span class="badge-premium">⭐ PREMIUM</span>'
+            : '<span class="badge-gratis">GRATUITO</span>') + '</td>' +
+          '<td>' + (u.nivel || "explorador") + '</td>' +
+          '<td style="color:#E91E63;font-weight:700">' + (u.contribuicoes || 0) + '</td>' +
+          '<td>' + (u.dias_ativos || 0) + '</td>' +
+          '<td style="color:#607080">' + fmt(u.ultimo_acesso) + '</td>' +
+          '</tr>';
+      }).join("");
+
+      document.getElementById("conteudo").innerHTML =
+        '<div class="section-title" style="margin-top:0">Resumo geral</div>' +
+        '<div class="cards">' +
+          '<div class="card azul"><div class="num">' + total + '</div><div class="label">Usuários</div></div>' +
+          '<div class="card verde"><div class="num">' + ativosHoje + '</div><div class="label">Ativos hoje</div></div>' +
+          '<div class="card laranja"><div class="num">' + ativos7d + '</div><div class="label">Ativos 7 dias</div></div>' +
+          '<div class="card cinza"><div class="num">' + gratuitos + '</div><div class="label">Gratuitos</div></div>' +
+          '<div class="card ouro"><div class="num">' + premium + '</div><div class="label">⭐ Premium</div></div>' +
+          '<div class="card rosa"><div class="num">' + contribuicoes + '</div><div class="label">Contribuições</div></div>' +
+        '</div>' +
+
+        '<div class="section-title">Distribuição de níveis</div>' +
+        '<div class="niveis">' +
+          '<div class="nivel-card"><div class="emoji">👤</div><div class="qtd">' + explorador + '</div><div class="nome">Explorador</div></div>' +
+          '<div class="nivel-card"><div class="emoji">🥉</div><div class="qtd">' + colaborador + '</div><div class="nome">Colaborador</div></div>' +
+          '<div class="nivel-card"><div class="emoji">🥈</div><div class="qtd">' + guardiao + '</div><div class="nome">Guardião</div></div>' +
+          '<div class="nivel-card"><div class="emoji">🥇</div><div class="qtd">' + protetor + '</div><div class="nome">Protetor</div></div>' +
+        '</div>' +
+
+        '<div class="section-title">Usuários recentes (' + recentes.length + ')</div>' +
+        '<div class="tabela-wrap"><table>' +
+          '<thead><tr>' +
+            '<th>Usuário</th><th>Email</th><th>Plano</th>' +
+            '<th>Nível</th><th>Contrib.</th><th>Dias</th><th>Último acesso</th>' +
+          '</tr></thead>' +
+          '<tbody>' + linhasTabela + '</tbody>' +
+        '</table></div>';
+
+      document.getElementById("ultimaAtt").textContent =
+        "Atualizado: " + new Date().toLocaleTimeString("pt-BR");
+
+    }).catch(function(e) {
+      document.getElementById("conteudo").innerHTML =
+        '<div class="loading">❌ Erro: ' + e.message + '</div>';
+    });
+  }
+</script>
+</body>
+</html>
